@@ -1,9 +1,8 @@
 """
 caching_wrapper.py — Prefix Stabilization for Snowflake Text-to-SQL Agents.
 
-Integrates Hearth (hearth-ai) context engine patterns with Snowflake metadata
-to guarantee that schema DDLs, column definitions, and dialect instructions stay
-strictly within the cacheable prefix across multi-turn agent execution loops.
+Applies the prompt layout rules of ctxcache to Snowflake metadata, to help keep schema DDLs, column definitions, and dialect instructions
+within the cacheable prefix across multi-turn agent execution loops.
 """
 
 from __future__ import annotations
@@ -94,7 +93,7 @@ class SnowflakePromptCacheEngine:
                     database=db,
                     schema=schema,
                     name=tbl,
-                    columns=tuple(cols),
+                    columns=tuple(sorted(cols)),  # rows come back in any order without ORDER BY
                 )
             )
 
@@ -167,7 +166,13 @@ class SnowflakePromptCacheEngine:
             "prefix": prefix_content,
             "prefix_hash": prefix_hash,
             "is_cache_hit": is_cache_hit,
-            "messages": turn_history + [{"role": "user", "content": current_query + volatile_tail}],
+            # The marker sits before the volatile text. Claude saves the prompt only at a
+            # marker, so one placed after a timestamp would never match again. Append
+            # {"role": "user", "content": current_query} to the history, without the tail.
+            "messages": turn_history + [{"role": "user", "content": [
+                {"type": "text", "text": current_query, "cache_control": {"type": "ephemeral"}},
+                {"type": "text", "text": volatile_tail},
+            ]}],
             "estimated_prefix_tokens": prefix_tokens,
             "estimated_suffix_tokens": suffix_tokens,
         }
