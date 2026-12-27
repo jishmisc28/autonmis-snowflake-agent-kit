@@ -5,7 +5,7 @@
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)]()
 [![Snowflake](https://img.shields.io/badge/Snowflake-Data%20Cloud-29B5E8.svg)]()
 
-Production-grade Snowflake integration layer for autonomous AI agents, combining **connection-pooled query streaming** with **prefix prompt cache stabilization** via [Hearth (`hearth-ai`)](https://pypi.org/project/hearth-ai/).
+Production-grade Snowflake integration layer for autonomous AI agents, combining **connection-pooled query streaming** with **prefix prompt cache stabilization** via the layout rules of [ctxcache](https://pypi.org/project/ctxcache/).
 
 Directly adapted from the production data plane powering [Autonmis](https://autonmis.com) (Enterprise AI-Native Operations & Financial Reconciliation).
 
@@ -75,7 +75,8 @@ Directly ported from Autonmis's production TypeScript executor (`snowflakeDirect
 
 ### B. Prompt Cache Stabilization (`caching_wrapper.py`)
 - **Byte-Exact Canonical Sorting:** Automatically sorts tables and columns canonically to guarantee identical prefix hashes regardless of metadata retrieval order.
-- **Volatile Tail Isolation:** Dynamically captures execution context (ephemeral UUIDs, millisecond timestamps, error retry payloads) and places them strictly into the un-cached suffix.
+- **Volatile Tail Isolation:** Dynamically captures execution context (ephemeral UUIDs, millisecond timestamps, error retry payloads) and places them in a block of their own after the cache marker, so that Claude can read the saved conversation again. [Why the marker matters](https://jishmisc28.github.io/ctxcache/timestamp-at-the-end.html)
+- **Estimated savings:** `cache_hit` and `cost_savings_pct` are computed from the prompt text. They are not read from a provider's bill. To check a real agent, run `ctxcache test`.
 
 ---
 

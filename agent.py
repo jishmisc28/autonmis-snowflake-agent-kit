@@ -114,7 +114,7 @@ class SnowflakeConnectionPool:
 class AutonmisSnowflakeAgent:
     """
     Autonomous Text-to-SQL Agent backed by Snowflake connection pooling
-    and Hearth prompt cache stabilization.
+    and ctxcache-style prompt cache stabilization.
     """
 
     def __init__(
